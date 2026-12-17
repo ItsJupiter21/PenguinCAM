@@ -25,7 +25,7 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 # Local modules
-from dxf_geometry import entities_to_closed_paths, polygon_from_path, sample_spline
+from dxf_geometry import entities_to_closed_paths, polygon_from_path, read_dxf, sample_spline
 from gcode_hygiene import finalize_gcode
 from team_config import TeamConfig
 
@@ -481,7 +481,7 @@ class FRCPostProcessor:
     def load_dxf(self, filename: str):
         """Load DXF file and extract geometry, organized by layer if multi-layer DXF"""
         print(f"Loading {filename}...")
-        doc = ezdxf.readfile(filename)
+        doc = read_dxf(filename, self.units)   # a drawing in other units is scaled to ours here
         msp = doc.modelspace()
 
         # Check for multi-layer structure

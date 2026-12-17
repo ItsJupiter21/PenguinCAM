@@ -23,7 +23,7 @@ from flask import session, g
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
-from dxf_geometry import entities_to_closed_paths, polygon_from_path
+from dxf_geometry import entities_to_closed_paths, polygon_from_path, read_dxf
 from logging_config import log  # shared log() + logging setup (was duplicated per module)
 
 
@@ -1472,7 +1472,7 @@ class OnshapeClient:
         log(f"{'='*70}")
 
         # Create new DXF document
-        merged_doc = ezdxf.new('R2010', setup=True)
+        merged_doc = ezdxf.new('R2010', setup=True, units=1)   # inches (ezdxf's default is meters)
         merged_msp = merged_doc.modelspace()
 
         for depth, dxf_content in dxf_contents_by_depth.items():
@@ -1495,7 +1495,7 @@ class OnshapeClient:
                 tmp_filename = tmp_file.name
 
             try:
-                source_doc = ezdxf.readfile(tmp_filename)
+                source_doc = read_dxf(tmp_filename)
                 source_msp = source_doc.modelspace()
 
                 log(f"  Source has {len(source_msp)} entities in modelspace")

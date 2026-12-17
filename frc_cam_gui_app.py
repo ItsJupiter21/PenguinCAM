@@ -26,6 +26,7 @@ import time
 import threading
 from datetime import datetime
 import ezdxf
+from dxf_geometry import read_dxf
 from shapely.ops import unary_union
 import logging
 import metrics
@@ -892,7 +893,7 @@ def _detect_tube_dims(dxf_path, rotation):
     is placed in the jig.
     """
     try:
-        doc = ezdxf.readfile(dxf_path)
+        doc = read_dxf(dxf_path)
         msp = doc.modelspace()
         all_x, all_y = [], []
         for entity in msp:

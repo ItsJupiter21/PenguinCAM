@@ -30,7 +30,7 @@ class TestControllerPortability(unittest.TestCase):
     G53 machine park and coolant M-codes are opt-in via config."""
 
     def _flat_gcode(self, cfg=None):
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (4, 0), (4, 4), (0, 4)], close=True)   # simple square
         path = tempfile.mktemp(suffix='.dxf'); doc.saveas(path)
         try:
@@ -97,7 +97,7 @@ machining:
 
     def _gcode(self):
         cfg = TeamConfig.from_yaml(self.CONFIG_YAML)
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (6, 0), (6, 6), (0, 6)], close=True)  # perimeter
         msp.add_circle((3, 3), 0.6)                                       # + a millable hole
         path = tempfile.mktemp(suffix='.dxf'); doc.saveas(path)
@@ -136,7 +136,7 @@ class TestSharedDxfStitcher(unittest.TestCase):
     import and the 2.5D reconstruction; lock its contract directly."""
 
     def _msp(self):
-        return ezdxf.new().modelspace()
+        return ezdxf.new(units=1).modelspace()
 
     def test_lines_and_ellipse_arc_close(self):
         msp = self._msp()
@@ -224,7 +224,7 @@ class TestEllipsePerimeterStitching(unittest.TestCase):
 
     def test_ellipse_arc_closes_perimeter(self):
         # A closed loop of 3 lines + 1 ELLIPSE arc (the top edge bulges out).
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         msp.add_line((0, 0), (10, 0))
         msp.add_line((10, 0), (10, 5))
         msp.add_line((0, 5), (0, 0))
@@ -236,7 +236,7 @@ class TestEllipsePerimeterStitching(unittest.TestCase):
 
     def test_full_ellipse_is_standalone_pocket(self):
         # A perimeter plus a full ELLIPSE inside it -> the ellipse is its own closed loop.
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         for a, b in [((0, 0), (20, 0)), ((20, 0), (20, 20)), ((20, 20), (0, 20)), ((0, 20), (0, 0))]:
             msp.add_line(a, b)
         msp.add_ellipse(center=(10, 10), major_axis=(3, 0), ratio=0.5,
@@ -249,13 +249,13 @@ class TestEllipsePerimeterStitching(unittest.TestCase):
         # The 2.5D path rebuilds its own DXF (solid HATCH) from Onshape geometry with a
         # separate stitcher; it must also handle ELLIPSE arcs or curved corners break.
         from onshape_integration import OnshapeClient
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         msp.add_line((0, 0), (10, 0))
         msp.add_line((10, 0), (10, 5))
         msp.add_line((0, 5), (0, 0))
         msp.add_ellipse(center=(5, 5), major_axis=(5, 0), ratio=0.4,
                         start_param=0, end_param=math.pi)
-        target = ezdxf.new().modelspace()
+        target = ezdxf.new(units=1).modelspace()
         OnshapeClient()._convert_geometry_to_solid_hatch(msp, target, 'layer0')
         # The solid region must span the full closed boundary (~10 x 7 incl. the arc bulge),
         # which is only possible if the ellipse arc was stitched into the perimeter.
@@ -751,7 +751,7 @@ class TestFilenameSanitization(unittest.TestCase):
         self.assertEqual(os.path.basename(os.path.join('/tmp/out', fn)), fn)
 
     def test_generate_gcode_produces_safe_filename_end_to_end(self):
-        doc = ezdxf.new(); msp = doc.modelspace()
+        doc = ezdxf.new(units=1); msp = doc.modelspace()
         msp.add_lwpolyline([(0, 0), (4, 0), (4, 4), (0, 4)], close=True)
         path = tempfile.mktemp(suffix='.dxf'); doc.saveas(path)
         try:
@@ -1943,7 +1943,7 @@ class TestMultilayerGeometrySubtraction(unittest.TestCase):
         """
         import ezdxf
 
-        doc = ezdxf.new('R2010')
+        doc = ezdxf.new('R2010', units=1)
         msp = doc.modelspace()
 
         for layer_name, shapes in layers_data.items():
@@ -2197,7 +2197,7 @@ class TestConcentricCircleDepths(unittest.TestCase):
         import ezdxf
         from shapely.geometry import Point, Polygon as ShapelyPolygon
 
-        doc = ezdxf.new('R2010')
+        doc = ezdxf.new('R2010', units=1)
         msp = doc.modelspace()
 
         for layer_name, shapes in layers.items():
@@ -2638,7 +2638,7 @@ class TestMultiTier25D(unittest.TestCase):
 
     def _create_dxf(self, filename, layers):
         import ezdxf
-        doc = ezdxf.new('R2010')
+        doc = ezdxf.new('R2010', units=1)
         msp = doc.modelspace()
         for name, rects in layers.items():
             if name not in doc.layers:
@@ -2761,7 +2761,7 @@ class TestIslandBosses(unittest.TestCase):
             x, y, w, h = r
             return [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
 
-        doc = ezdxf.new('R2010')
+        doc = ezdxf.new('R2010', units=1)
         msp = doc.modelspace()
         for name in ('Z_0p500', 'Z_0p150', 'Z_0p000'):
             if name not in doc.layers:

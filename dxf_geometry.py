@@ -14,9 +14,57 @@ Both call entities_to_closed_paths() so the sampling and stitching live in ONE p
 
 import math
 
+import ezdxf
+from ezdxf.math import Matrix44
 from shapely.geometry import LineString, Polygon
 from shapely.ops import linemerge
 from shapely.validation import make_valid
+
+
+# Inches per drawing unit, by the DXF header's $INSUNITS code. PenguinCAM works in
+# inches (or mm, in the CLI's --units mm); a drawing in another unit - an Onshape or
+# Fusion export in mm - is scaled on load. 0 (unitless, or no header, as in R12 files)
+# means the drawing is already in PenguinCAM's units, as before.
+INSUNITS_TO_INCH = {
+    1: 1.0,              # inches
+    2: 12.0,             # feet
+    3: 63360.0,          # miles
+    4: 1 / 25.4,         # millimeters
+    5: 1 / 2.54,         # centimeters
+    6: 1 / 0.0254,       # meters
+    8: 1e-6,             # microinches
+    9: 1e-3,             # mils
+    10: 36.0,            # yards
+    13: 1 / 25400.0,     # microns
+    14: 1 / 254.0,       # decimeters
+}
+
+
+def dxf_unit_scale(doc, units='inch'):
+    """How much to scale a DXF document by to get `units` ('inch' or 'mm'), from its
+    $INSUNITS. 1.0 when the file has no unit, or one this doesn't know."""
+    try:
+        code = int(doc.header.get('$INSUNITS', 0) or 0)
+    except (TypeError, ValueError):
+        code = 0
+    if code not in INSUNITS_TO_INCH:
+        return 1.0
+    return INSUNITS_TO_INCH[code] * (25.4 if units == 'mm' else 1.0)
+
+
+def read_dxf(filename, units='inch'):
+    """ezdxf.readfile, with the modelspace scaled to `units` ('inch' or 'mm') when the file
+    says it is drawn in another unit (see INSUNITS_TO_INCH). Every DXF PenguinCAM machines
+    or measures is read through this, so a metric drawing comes out the right size instead
+    of 25.4x too big."""
+    doc = ezdxf.readfile(filename)
+    scale = dxf_unit_scale(doc, units)
+    if abs(scale - 1.0) > 1e-12:
+        m = Matrix44.scale(scale, scale, scale)
+        for entity in doc.modelspace():
+            entity.transform(m)
+        doc.header['$INSUNITS'] = 4 if units == 'mm' else 1
+    return doc
 
 
 # Max deviation (sagitta) allowed when flattening a curve to line segments, in drawing
